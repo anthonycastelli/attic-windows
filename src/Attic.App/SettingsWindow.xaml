@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Attic.App.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Attic Settings">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid RowDefinitions="Auto,*">
+        <TitleBar x:Name="Bar" Title="Attic Settings" />
+        <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="200" IsSettingsVisible="False"
+                        IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" SelectionChanged="Pane_Chosen">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="GeneralItem" Content="General" Tag="General" Icon="Setting" />
+                <NavigationViewItem Content="Account" Tag="Account" Icon="Contact" />
+                <NavigationViewItem Content="Notifications" Tag="Notifications">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEA8F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Sync" Tag="Sync" Icon="Sync" />
+                <NavigationViewItem Content="Network" Tag="Network" Icon="Globe" />
+                <NavigationViewItem x:Name="AdminItem" Content="Admin" Tag="Admin" Icon="People" />
+            </NavigationView.MenuItems>
+
+            <ScrollViewer Padding="32,16,32,32">
+                <Grid MaxWidth="640">
+                    <StackPanel x:Name="General" Spacing="16">
+                        <ToggleSwitch x:Name="OpenAtLogin" Header="Open Attic when I sign in to Windows" Toggled="OpenAtLogin_Toggled" />
+                        <TextBlock x:Name="LoginNote" TextWrapping="Wrap" Visibility="Collapsed"
+                                   Text="Windows has this turned off. Turn it on in Task Manager › Startup apps." />
+                        <TextBlock x:Name="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="Account" Spacing="16" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="PersonName" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <TextBlock x:Name="PersonDetail" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Manage Storage…" Click="Storage_Click" />
+                            <Button Content="Password and Sign-In Methods…" Click="WebAccount_Click" />
+                        </StackPanel>
+                        <ComboBox x:Name="LinkExpiry" Header="New public links last" MinWidth="200" SelectionChanged="LinkExpiry_Changed" />
+                        <TextBlock Text="Devices" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="Devices" Spacing="8" />
+                        <Button Content="Sign Out of This PC…" Click="SignOut_Click" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="Notifications" Spacing="8" Visibility="Collapsed" />
+
+                    <StackPanel x:Name="Sync" Spacing="16" Visibility="Collapsed">
+                        <ToggleSwitch x:Name="Pause" Header="Pause sync" Toggled="Pause_Toggled" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="While paused, files you've downloaded stay readable and changes wait until you resume. Files take no space until you open them. To keep some offline, right-click them in File Explorer and choose Always keep on this device." />
+                        <TextBlock x:Name="FolderPath" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                        <TextBlock x:Name="IssuesTitle" Text="Can't Sync" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="IssueList" Spacing="8" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="Network" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Name="NowUsing" />
+                        <TextBlock x:Name="HomeAddress" />
+                        <TextBlock x:Name="AwayAddress" />
+                        <TextBlock x:Name="Certificate" IsTextSelectionEnabled="True" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="Attic checks your server's certificate on every connection. At home it must match the one this PC saw when you signed in." />
+                    </StackPanel>
+
+                    <StackPanel x:Name="Admin" Spacing="16" Visibility="Collapsed">
+                        <TextBlock Text="People, storage and links across the whole server are in Attic on the web." TextWrapping="Wrap" />
+                        <Button Content="Open the Admin Console" Click="Admin_Click" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </NavigationView>
+    </Grid>
+</Window>

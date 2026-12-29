@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop com rescap">
+
+  <!-- Publisher must match the subject of the certificate that signs the package. -->
+  <Identity Name="com.anthony.Attic" Publisher="CN=Anthony Castelli" Version="0.1.0.0" />
+
+  <Properties>
+    <DisplayName>Attic</DisplayName>
+    <PublisherDisplayName>Anthony Castelli</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Attic"
+        Description="Your files on your own Attic server, in File Explorer"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- attic://join from an invite, attic://auth back from a browser sign-in. -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="attic">
+            <uap:DisplayName>Attic</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="Attic.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AtticStartup" Enabled="true" DisplayName="Attic" />
+        </desktop:Extension>
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="5B1C7B0E-6C3B-4E0B-9C6B-2A7D0E5A4F31" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Attic.exe" DisplayName="Attic" Arguments="----AppNotificationActivated:">
+              <com:Class Id="5B1C7B0E-6C3B-4E0B-9C6B-2A7D0E5A4F31" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- Finding and reaching a server on the home network. -->
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -1,0 +1,24 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Attic.Core/Attic.Core.csproj">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="src/Attic.CloudFiles/Attic.CloudFiles.csproj">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="src/Attic.App/Attic.App.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Attic.Core.Tests/Attic.Core.Tests.csproj">
+      <Platform Project="AnyCPU" />
+    </Project>
+  </Folder>
+</Solution>

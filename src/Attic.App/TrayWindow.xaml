@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Attic.App.TrayWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Attic.App"
+    Title="Attic">
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Panel" RowDefinitions="Auto,*,Auto">
+        <StackPanel Padding="16" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock x:Name="ServerName" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="Status" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <FontIcon x:Name="RouteIcon" Grid.Column="1" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+            <StackPanel x:Name="Storage" Spacing="4">
+                <ProgressBar x:Name="StorageBar" Maximum="1" AutomationProperties.Name="Storage used" />
+                <TextBlock x:Name="StorageText" Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <Button x:Name="SignInButton" Click="SignIn_Click" Style="{ThemeResource AccentButtonStyle}" />
+            <InfoBar x:Name="AppUpdate" IsClosable="False" Severity="Informational">
+                <InfoBar.ActionButton>
+                    <Button Content="View…" Click="Update_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <InfoBar x:Name="Problems" IsClosable="False" Severity="Warning" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Padding="16,0">
+            <StackPanel Spacing="8">
+                <TextBlock x:Name="ActivityTitle" Text="Recent Activity" Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <ItemsRepeater ItemsSource="{x:Bind Rows}">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="8" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="local:ActivityRow">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <ProgressBar Value="{x:Bind Fraction}" Maximum="1" Visibility="{x:Bind IsMoving}" />
+                                    <TextBlock Text="{x:Bind Detail}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+        </ScrollViewer>
+
+        <CommandBar Grid.Row="2" DefaultLabelPosition="Collapsed" Background="Transparent">
+            <AppBarButton x:Name="FolderButton" Icon="Folder" Label="Open Folder" ToolTipService.ToolTip="Open Attic in File Explorer" Click="Folder_Click" />
+            <AppBarButton x:Name="WebButton" Icon="Globe" Label="Attic on the Web" ToolTipService.ToolTip="Open Attic in your browser" Click="Web_Click" />
+            <AppBarButton x:Name="PauseButton" Label="Pause Sync" Click="Pause_Click" />
+            <CommandBar.SecondaryCommands>
+                <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="Settings" Click="Settings_Click" />
+                <AppBarButton x:Name="SignOutButton" Label="Sign Out…" Click="SignOut_Click" />
+                <AppBarSeparator />
+                <AppBarButton Label="Quit Attic" Click="Quit_Click" />
+            </CommandBar.SecondaryCommands>
+        </CommandBar>
+    </Grid>
+</Window>

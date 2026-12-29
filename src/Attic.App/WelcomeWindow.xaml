@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Attic.App.WelcomeWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Attic.App"
+    Title="Welcome to Attic">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TitleBar x:Name="Bar" Title="Attic" />
+
+        <ScrollViewer Grid.Row="1">
+            <Grid Padding="40,16,40,32">
+                <StackPanel x:Name="ConnectStep" Spacing="16">
+                    <Image Source="ms-appx:///Assets/Mark.png" Height="48" HorizontalAlignment="Left" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Text="Welcome to Attic" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock Text="Choose your server to keep your files in File Explorer and share them with a link."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <InfoBar x:Name="Reason" IsClosable="False" Severity="Warning" />
+                    <TextBlock Text="On This Network" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <StackPanel x:Name="Searching" Orientation="Horizontal" Spacing="8">
+                        <ProgressRing Width="16" Height="16" />
+                        <TextBlock Text="Looking on this network…" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <ListView x:Name="ServerList" ItemsSource="{x:Bind Servers}" SelectionMode="Single" SelectionChanged="Server_Chosen">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:ServerRow">
+                                <StackPanel Padding="0,8">
+                                    <TextBlock Text="{x:Bind Name}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{x:Bind Detail}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBox x:Name="Address" Header="Address or invite link" PlaceholderText="attic.example.com, or an invite link"
+                             TextChanged="Address_Changed" />
+                </StackPanel>
+
+                <StackPanel x:Name="SignInStep" Spacing="16" Visibility="Collapsed">
+                    <TextBlock x:Name="SignInTitle" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBox x:Name="Username" Header="Username" />
+                    <PasswordBox x:Name="Password" Header="Password" />
+                    <TextBox x:Name="Code" Header="Two-factor code" MaxLength="6" Visibility="Collapsed" />
+                    <StackPanel x:Name="OtherWays" Spacing="8">
+                        <Button x:Name="PasskeyButton" Content="Sign in with a passkey" HorizontalAlignment="Stretch" Click="Passkey_Click" />
+                        <Button x:Name="GoogleButton" Content="Sign in with Google" HorizontalAlignment="Stretch" Click="Google_Click" />
+                        <Button x:Name="AppleButton" Content="Sign in with Apple" HorizontalAlignment="Stretch" Click="Apple_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="CertificateNote" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <StackPanel x:Name="DoneStep" Spacing="16" Visibility="Collapsed">
+                    <TextBlock Text="Attic is in File Explorer" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Your files are appearing now. They take no space until you open them. To keep some offline, right-click them and choose Always keep on this device." />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Attic's icon by the clock shows your storage, what's syncing and Settings." />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Padding="40,16" Spacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <InfoBar x:Name="Problem" IsClosable="False" Severity="Error" />
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Button x:Name="BackButton" Content="Back" Click="Back_Click" Visibility="Collapsed" />
+                <ProgressRing x:Name="Working" Grid.Column="2" Width="20" Height="20" IsActive="False" />
+                <Button x:Name="NextButton" Grid.Column="3" Content="Continue" Style="{ThemeResource AccentButtonStyle}" Click="Next_Click">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Enter" />
+                    </Button.KeyboardAccelerators>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>
