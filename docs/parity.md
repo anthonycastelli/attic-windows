@@ -41,7 +41,7 @@ work on Windows. Nothing is at *Works* yet.
 | Finds the server on the network | Yes | n/a | Written |
 | Password, two-factor, invite, passkey, Google, Apple | Yes | Yes | Written |
 | Home and public addresses, pinned certificate | Yes | n/a | Written |
-| Tray window: storage, transfers, activity | Yes | Yes | Written |
+| Tray window: storage, transfers with time left, activity | Yes | Yes | Written |
 | Notifications, a switch for each type | Yes | Yes | Written |
 | Devices, link expiry, open at sign-in | Yes | Yes | Written |
 | Manage Storage | In the app | Web | Opens the web page |

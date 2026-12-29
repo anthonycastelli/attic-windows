@@ -13,7 +13,9 @@ public sealed record ActivityRow(string Glyph, string Name, string Detail, doubl
 {
     public static ActivityRow From(Transfer transfer) => new(
         transfer.Direction == TransferDirection.Upload ? "\uE898" : "\uE896", transfer.Name,
-        $"{Format.Size(transfer.Completed)} of {Format.Size(transfer.Total)}", transfer.Fraction, Visibility.Visible);
+        $"{Format.Size(transfer.Completed)} of {Format.Size(transfer.Total)}"
+            + (transfer.TimeRemaining is { } left ? $" · {TimeLeft.Text(left)}" : ""),
+        transfer.Fraction, Visibility.Visible);
 
     public static ActivityRow From(ActivityEntry entry) => new(entry.Kind switch
     {

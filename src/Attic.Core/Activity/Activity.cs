@@ -40,27 +40,110 @@ public sealed class ActivityLog(Settings settings)
 
 public enum TransferDirection { Upload, Download }
 
-public sealed class Transfer(TransferMonitor monitor, TransferDirection direction, string name, long total) : IDisposable, IProgress<long>
+public sealed class Transfer(TransferMonitor monitor, TransferDirection direction, string name, long total, TimeProvider clock)
+    : IDisposable, IProgress<long>
 {
+    private readonly TransferMeter meter = new(clock);
+
     public TransferDirection Direction { get; } = direction;
     public string Name { get; } = name;
     public long Total { get; } = total;
     public long Completed { get; private set; }
     public double Fraction => Total > 0 ? Math.Min(1, (double)Completed / Total) : 0;
 
-    public void Report(long value) => Completed = value;
+    /// <summary>Null until it has moved for a few seconds, and while it's stalled.</summary>
+    public TimeSpan? TimeRemaining =>
+        meter.BytesPerSecond is { } speed && Total > Completed ? TimeSpan.FromSeconds((Total - Completed) / speed) : null;
+
+    public void Report(long value)
+    {
+        Completed = value;
+        meter.Add(value);
+    }
+
     public void Dispose() => monitor.End(this);
 }
 
+/// <summary>How fast bytes are moving: the average over the last few seconds. Uploads report a chunk
+/// at a time and Wi-Fi comes and goes, so the last second alone would make the time left jump around.
+/// It measures from one report to another, and always across a few, so chunks slower than the window
+/// work too.</summary>
+public sealed class TransferMeter
+{
+    private const int MinimumSamples = 3;
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(15);
+    /// <summary>Less than this says nothing yet.</summary>
+    private static readonly TimeSpan MinimumSpan = TimeSpan.FromSeconds(3);
+    /// <summary>Downloads report many times a second; this many samples are plenty.</summary>
+    private static readonly TimeSpan Spacing = TimeSpan.FromMilliseconds(500);
+
+    // Reports come from the thread that moves the file; the tray window reads from its own.
+    private readonly Lock gate = new();
+    private readonly TimeProvider clock;
+    private readonly List<(DateTimeOffset At, long Bytes)> samples = [];
+
+    public TransferMeter(TimeProvider clock)
+    {
+        this.clock = clock;
+        samples.Add((clock.GetUtcNow(), 0));
+    }
+
+    public void Add(long bytes)
+    {
+        lock (gate)
+        {
+            var now = clock.GetUtcNow();
+            var last = samples[^1];
+            if (bytes < last.Bytes) samples.Clear(); // Started over: a retry.
+            else if (bytes == last.Bytes || now - last.At < Spacing) return;
+            samples.Add((now, bytes));
+            while (samples.Count > MinimumSamples && now - samples[0].At > Window) samples.RemoveAt(0);
+        }
+    }
+
+    /// <summary>Null at the start, and once nothing has moved for much longer than usual.</summary>
+    public double? BytesPerSecond
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (samples.Count < 2) return null;
+                var (first, last) = (samples[0], samples[^1]);
+                var span = last.At - first.At;
+                if (span < MinimumSpan) return null;
+                var usualGap = span / (samples.Count - 1);
+                var patience = usualGap * 2 > Window ? usualGap * 2 : Window;
+                return clock.GetUtcNow() - last.At > patience ? null : (last.Bytes - first.Bytes) / span.TotalSeconds;
+            }
+        }
+    }
+}
+
+/// <summary>The time left in words, rounded so it doesn't change every second.</summary>
+public static class TimeLeft
+{
+    public static string Text(TimeSpan left)
+    {
+        if (left.TotalSeconds < 5) return "A few seconds left";
+        if (left.TotalSeconds <= 55) return $"{(int)Math.Ceiling(left.TotalSeconds / 5) * 5} sec left";
+        if (left.TotalDays >= 1) return "More than a day left";
+        var minutes = (int)Math.Ceiling(left.TotalMinutes);
+        var (hours, rest) = (minutes / 60, minutes % 60);
+        if (hours == 0) return $"{minutes} min left";
+        return rest == 0 ? $"{hours} hr left" : $"{hours} hr {rest} min left";
+    }
+}
+
 /// <summary>The files moving now. The tray window reads it once a second while it's open.</summary>
-public sealed class TransferMonitor
+public sealed class TransferMonitor(TimeProvider? clock = null)
 {
     private readonly Lock gate = new();
     private readonly List<Transfer> active = [];
 
     public Transfer Begin(TransferDirection direction, string name, long total)
     {
-        var transfer = new Transfer(this, direction, name, total);
+        var transfer = new Transfer(this, direction, name, total, clock ?? TimeProvider.System);
         lock (gate) active.Add(transfer);
         return transfer;
     }
