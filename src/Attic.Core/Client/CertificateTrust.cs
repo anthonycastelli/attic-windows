@@ -6,14 +6,17 @@ using System.Security.Cryptography.X509Certificates;
 namespace Attic.Core.Client;
 
 /// <summary>Decides whether to trust a server's certificate. Away from home the system's checks
-/// apply. At home Caddy signs with its own CA, accepted only when a certificate in the chain
-/// matches the pin learned at sign-in.</summary>
+/// apply. At home Caddy signs with its own CA, accepted when the chain leads to the root the server
+/// shared. Caddy doesn't send that root, and replaces the intermediate below it every week, so a pin
+/// of what was sent (all that servers before 0.2.9 allow) stops matching within days.</summary>
 public sealed class CertificateTrust
 {
     public abstract record Policy
     {
         public sealed record System : Policy;
         public sealed record Pinned(string Pin) : Policy;
+        /// <summary>Accept a chain signed by this root certificate (DER, base64).</summary>
+        public sealed record Anchored(string Root) : Policy;
         /// <summary>First contact with a home server: accept, and report the pin to remember.</summary>
         public sealed record TrustOnFirstUse : Policy;
     }
@@ -32,6 +35,20 @@ public sealed class CertificateTrust
     /// <summary>SHA-256 of the certificate, lowercase hex: the same pin the Mac app keeps.</summary>
     public static string PinOf(X509Certificate2 certificate) => Convert.ToHexStringLower(SHA256.HashData(certificate.RawData));
 
+    /// <summary>The pin of a root the server shared, or null if it isn't a certificate.</summary>
+    public static string? PinOfRoot(string? root)
+    {
+        using var certificate = Load(root);
+        return certificate is null ? null : PinOf(certificate);
+    }
+
+    private static X509Certificate2? Load(string? root)
+    {
+        if (root is null) return null;
+        try { return X509CertificateLoader.LoadCertificate(Convert.FromBase64String(root)); }
+        catch (Exception error) when (error is FormatException or CryptographicException) { return null; }
+    }
+
     /// <summary>For <see cref="SslClientAuthenticationOptions.RemoteCertificateValidationCallback"/>.</summary>
     public bool Validate(object sender, X509Certificate? certificate, X509Chain? chain, SslPolicyErrors errors)
     {
@@ -39,8 +56,32 @@ public sealed class CertificateTrust
         var host = (sender as SslStream)?.TargetHostName ?? "";
         var pins = chain.ChainElements.Select(element => PinOf(element.Certificate)).ToList();
         if (pins.Count > 0) seen[host] = pins[^1];
-        return Accepts(policies.GetValueOrDefault(host) ?? new Policy.System(), errors, pins,
+        var policy = policies.GetValueOrDefault(host) ?? new Policy.System();
+        if (policy is Policy.Anchored anchored)
+        {
+            return errors == SslPolicyErrors.None || (certificate is X509Certificate2 leaf
+                && LeadsTo(anchored.Root, leaf, [.. chain.ChainPolicy.ExtraStore, .. chain.ChainElements.Select(element => element.Certificate)], errors));
+        }
+        return Accepts(policy, errors, pins,
             chain.ChainStatus.Aggregate(X509ChainStatusFlags.NoError, (all, status) => all | status.Status));
+    }
+
+    /// <summary>Whether the root signed this certificate, through the others the server sent. The host
+    /// name must match too: the root signs for every name the server has.</summary>
+    internal static bool LeadsTo(string root, X509Certificate2 leaf, X509Certificate2Collection sent, SslPolicyErrors errors)
+    {
+        if ((errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0) return false;
+        using var anchor = Load(root);
+        if (anchor is null) return false;
+        using var chain = new X509Chain();
+        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        chain.ChainPolicy.CustomTrustStore.Add(anchor);
+        chain.ChainPolicy.ExtraStore.AddRange(sent);
+        chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1")); // Server authentication.
+        // Caddy's own authority publishes no revocation list.
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        chain.ChainPolicy.DisableCertificateDownloads = true;
+        return chain.Build(leaf);
     }
 
     internal static bool Accepts(Policy policy, SslPolicyErrors errors, IReadOnlyCollection<string> pins, X509ChainStatusFlags status)

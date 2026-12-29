@@ -10,7 +10,16 @@ public sealed record ServerProbe(Uri Url, ServerInfo Info, string? ObservedPin, 
     /// <summary>The public https address a browser can open for this server, if it has one.</summary>
     public Uri? BrowserBase => IsPubliclyTrusted && Url.Scheme == "https" ? Url : Info.RemoteURL;
 
-    public string? Pin => IsPubliclyTrusted ? null : Info.LanCertificatePin ?? ObservedPin;
+    /// <summary>The root the server shared, if it's a certificate.</summary>
+    internal string? Root => CertificateTrust.PinOfRoot(Info.LanRootCertificate) is null ? null : Info.LanRootCertificate;
+
+    public string? Pin => IsPubliclyTrusted ? null : CertificateTrust.PinOfRoot(Info.LanRootCertificate) ?? Info.LanCertificatePin ?? ObservedPin;
+
+    internal CertificateTrust.Policy Trust =>
+        IsPubliclyTrusted ? new CertificateTrust.Policy.System()
+        : Root is { } root ? new CertificateTrust.Policy.Anchored(root)
+        : Pin is { } pin ? new CertificateTrust.Policy.Pinned(pin)
+        : new CertificateTrust.Policy.System();
 }
 
 public static class SignIn
@@ -70,7 +79,7 @@ public static class SignIn
     private static async Task<AtticClient> SendAsync<T>(ServerProbe probe, string path, T body, AccountStore store)
     {
         var trust = new CertificateTrust();
-        trust.SetPolicy(probe.Pin is { } pin ? new CertificateTrust.Policy.Pinned(pin) : new CertificateTrust.Policy.System(), probe.Url.Host);
+        trust.SetPolicy(probe.Trust, probe.Url.Host);
         using var http = trust.MakeClient();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         TokenResponse tokens;
@@ -91,9 +100,9 @@ public static class SignIn
             info.ServerID, info.Name,
             LanURL: probe.IsPubliclyTrusted ? info.LanSecureURL ?? info.LanURL : probe.Url,
             RemoteURL: probe.IsPubliclyTrusted ? info.RemoteURL ?? probe.Url : info.RemoteURL,
-            CertificatePin: probe.Pin ?? info.LanCertificatePin,
+            CertificatePin: probe.Pin ?? CertificateTrust.PinOfRoot(info.LanRootCertificate) ?? info.LanCertificatePin,
             tokens.DeviceID, tokens.User,
-            HomeWebURL: info.LanURL, info.Features, info.Version, info.LatestRelease);
+            HomeWebURL: info.LanURL, info.Features, info.Version, info.LatestRelease, probe.Root);
         store.Vault.Write(tokens.RefreshToken);
         store.Save(account);
         return new AtticClient(account, store, tokens);

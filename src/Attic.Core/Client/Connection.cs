@@ -55,8 +55,7 @@ public sealed class Connection : IDisposable
     private void ApplyTrust(ServerAccount account)
     {
         if (account.LanURL is not { } lan) return;
-        trust.SetPolicy(account.CertificatePin is { } pin
-            ? new CertificateTrust.Policy.Pinned(pin) : new CertificateTrust.Policy.System(), lan.Host);
+        trust.SetPolicy(account.HomeTrust, lan.Host);
     }
 
     private async void NetworkChanged(object? sender, EventArgs e)
@@ -164,8 +163,12 @@ public sealed class Connection : IDisposable
             var next = Account.With(info);
             if (next.RemoteURL is null && over is { Kind: RouteKind.Away }) next = next with { RemoteURL = over.BaseURL };
             if (next == Account) return;
+            var trustChanged = next.HomeTrust != Account.HomeTrust;
             Account = next;
             ApplyTrust(next);
+            // Home may have been refused only for its certificate, which the server has just told us
+            // how to check: look for it again with the next request, not in five minutes.
+            if (trustChanged && route is { Kind: RouteKind.Away }) checkedAt = DateTime.MinValue;
             store?.Save(next);
         }
     }

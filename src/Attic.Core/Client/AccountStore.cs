@@ -16,10 +16,18 @@ public sealed record ServerAccount(
     Uri? HomeWebURL = null,
     IReadOnlyList<string>? Features = null,
     string? ServerVersion = null,
-    ServerRelease? LatestServerRelease = null)
+    ServerRelease? LatestServerRelease = null,
+    string? RootCertificate = null)
 {
     /// <summary>The address to open in a browser: the public one, or the home one browsers use.</summary>
     [JsonIgnore] public Uri? WebURL => RemoteURL ?? HomeWebURL ?? LanURL;
+
+    /// <summary>How to check the home address's certificate: by the root once the server has shared it.</summary>
+    [JsonIgnore]
+    public CertificateTrust.Policy HomeTrust =>
+        RootCertificate is { } root ? new CertificateTrust.Policy.Anchored(root)
+        : CertificatePin is { } pin ? new CertificateTrust.Policy.Pinned(pin)
+        : new CertificateTrust.Policy.System();
 
     public bool Supports(string feature) => Features?.Contains(feature) ?? false;
 
@@ -29,17 +37,22 @@ public sealed record ServerAccount(
             ? latest : null;
 
     /// <summary>Takes in what the server reports about itself now: addresses and pin can change.</summary>
-    public ServerAccount With(ServerInfo info) => this with
+    public ServerAccount With(ServerInfo info)
     {
-        ServerName = info.Name,
-        LanURL = info.LanSecureURL ?? info.LanURL ?? LanURL,
-        HomeWebURL = info.LanURL ?? HomeWebURL,
-        RemoteURL = info.RemoteURL,
-        CertificatePin = info.LanCertificatePin ?? CertificatePin,
-        Features = info.Features,
-        ServerVersion = info.Version,
-        LatestServerRelease = info.LatestRelease,
-    };
+        var rootPin = CertificateTrust.PinOfRoot(info.LanRootCertificate);
+        return this with
+        {
+            ServerName = info.Name,
+            LanURL = info.LanSecureURL ?? info.LanURL ?? LanURL,
+            HomeWebURL = info.LanURL ?? HomeWebURL,
+            RemoteURL = info.RemoteURL,
+            CertificatePin = rootPin ?? info.LanCertificatePin ?? CertificatePin,
+            RootCertificate = rootPin is null ? RootCertificate : info.LanRootCertificate,
+            Features = info.Features,
+            ServerVersion = info.Version,
+            LatestServerRelease = info.LatestRelease,
+        };
+    }
 }
 
 /// <summary>Where the refresh token is kept: encrypted for this Windows user (see DpapiVault).

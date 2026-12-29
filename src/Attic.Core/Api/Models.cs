@@ -261,4 +261,6 @@ public sealed record ServerInfo(
     Uri? LanSecureURL = null,
     bool? Passkeys = null,
     IReadOnlyList<string>? Features = null,
-    ServerRelease? LatestRelease = null);
+    ServerRelease? LatestRelease = null,
+    // The root (DER, base64) behind LanSecureURL's certificate. Missing before server 0.2.9.
+    string? LanRootCertificate = null);
