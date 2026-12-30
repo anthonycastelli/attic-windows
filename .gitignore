@@ -5,5 +5,7 @@ obj/
 AppPackages/
 BundleArtifacts/
 *.pfx
+*.cer
+*.msix
 TestResults/
 .DS_Store

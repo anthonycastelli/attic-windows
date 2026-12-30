@@ -72,8 +72,10 @@ Each is something the code relies on that couldn't be checked from a Mac:
 2. **Uploads that survive a restart**: keep `AtticClient.unfinished` in the database.
 3. **Thumbnails** for online-only files, with a thumbnail provider in the same extension.
 4. **Packaging.** The package needs a code-signing certificate whose subject matches `Publisher` in
-   `Package.appxmanifest`. Which one to use is the owner's decision: ask, don't create or buy one.
-   Never commit a certificate or key.
+   `Package.appxmanifest`. The owner chose a self-signed test certificate for now, for private
+   builds on their own PCs: follow [test-build.md](test-build.md), and ask before making or
+   trusting it. How to sign public releases is still their decision. Never commit a certificate, key
+   or package, and don't publish a release.
 5. The rest of `docs/parity.md`.
 
 ## Known limits

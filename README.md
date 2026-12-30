@@ -27,6 +27,8 @@ dotnet test tests/Attic.Core.Tests
 dotnet build src/Attic.App -p:Platform=x64
 ```
 
+[docs/test-build.md](docs/test-build.md) has the steps for an installable test build.
+
 | Project | What's in it |
 | --- | --- |
 | `src/Attic.Core` | The API client, sign-in, sync engine and settings. No Windows APIs, so its tests run against a simulated server and folder |
